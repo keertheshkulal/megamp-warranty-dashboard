@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Megamp | Warranty Claims</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#17243a;font:15px system-ui,sans-serif}header{background:#14243b;color:white;padding:26px max(5%,20px);border-bottom:4px solid #f59e42}header p{margin:0;color:#ffb76d;font-weight:700;letter-spacing:2px}h1{margin:8px 0;font-size:clamp(24px,4vw,34px)}main{max-width:1250px;margin:auto;padding:28px 20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px}.card,.panel{background:white;border:1px solid #dce3eb;border-radius:12px;padding:20px}.card strong{display:block;font-size:32px;margin-top:8px}.card{border-top:4px solid #64748b}.card:nth-child(2){border-top-color:#2563eb}.card:nth-child(3){border-top-color:#d97706}.card:nth-child(4){border-top-color:#15803d}.card:nth-child(5){border-top-color:#b91c1c}.panel{margin-top:24px}.controls{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}input,select,button{font:inherit;padding:10px;border:1px solid #aab7c7;border-radius:7px;background:white;color:inherit}input{flex:1;min-width:200px}button{cursor:pointer;font-weight:600}button:hover{background:#e7edf5}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #e2e8f0}th{background:#eef2f7;font-size:13px}td button{padding:7px 10px;margin-right:5px}.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:13px;font-weight:600}.New{background:#dbeafe;color:#1e40af}.Inspection{background:#fef3c7;color:#92400e}.Approved{background:#dcfce7;color:#166534}.Rejected{background:#fee2e2;color:#991b1b}.muted{color:#526175;font-size:13px}footer{margin-top:20px;display:flex;gap:18px;flex-wrap:wrap}a{color:#174c99}h2{margin:0;font-size:21px}
+</style></head><body><header><p>MEGAMP / SERVICE OPERATIONS</p><h1>Battery Warranty Claims Dashboard</h1><span>Track inspections and warranty decisions</span></header><main>
+<section class="cards" id="cards" aria-label="Claim summary"></section><section class="panel"><h2>Warranty claims</h2><p class="muted">New → Inspection → Approved or Rejected</p><div class="controls"><input id="search" aria-label="Search claim number or serial" placeholder="Search claim number or serial"><select id="filter" aria-label="Filter by status"><option>All statuses</option><option>New</option><option>Inspection</option><option>Approved</option><option>Rejected</option></select><button id="reset">Reset demo</button></div><p id="message" role="status" class="muted"></p><div class="scroll"><table><thead><tr><th>Claim no.</th><th>Serial number</th><th>Battery model</th><th>City</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div><p id="count" class="muted"></p></section><footer class="muted"><span>Demo data only. Changes reset on reload.</span><a href="proposal.pdf">Backend proposal</a><a href="notes.txt">Project notes</a></footer></main>
+<script>
+// Fictional records stored entirely inside this HTML file.
+const statuses = ['New','Inspection','Approved','Rejected'];
+const cities = ['Mysuru','Bengaluru','Mandya','Chamarajanagar','Hassan'];
+const models = ['MB-12V-100Ah','MB-12V-150Ah','MB-12V-200Ah'];
+const sampleClaims = Array.from({length:15}, (_, i) => ({
+  claimNo: `WC-${1001+i}`, serial: `MB12-240518-${String(42+i).padStart(4,'0')}`,
+  model: models[i%3], city: cities[i%5], date: `2026-11-${String(16+i).padStart(2,'0')}`,
+  status: i<5 ? 'New' : i<9 ? 'Inspection' : i<13 ? 'Approved' : 'Rejected'
+}));
+let claims = sampleClaims.map(claim => ({...claim}));
+const search = document.getElementById('search');
+const filter = document.getElementById('filter');
+const message = document.getElementById('message');
+// Only valid forward transitions are permitted.
+const transitions = {New:['Inspection'], Inspection:['Approved','Rejected'], Approved:[], Rejected:[]};
+function updateClaim(claimNo, nextStatus) {
+  const claim = claims.find(item => item.claimNo === claimNo);
+  if (!claim || !transitions[claim.status].includes(nextStatus)) return;
+  claim.status = nextStatus;
+  message.textContent = `${claimNo} moved to ${nextStatus}.`;
+  render();
+}
+function render() {
+  // Summary counts always represent all claims, not just filtered rows.
+  document.getElementById('cards').innerHTML = ['Total claims',...statuses].map(status =>
+    `<div class="card">${status}<strong>${status==='Total claims'?claims.length:claims.filter(c=>c.status===status).length}</strong></div>`).join('');
+  const query = search.value.trim().toLowerCase();
+  const visible = claims.filter(c => (c.claimNo.toLowerCase().includes(query) || c.serial.toLowerCase().includes(query)) && (filter.value==='All statuses'||c.status===filter.value));
+  // All interpolated values originate from fixed fictional records.
+  document.getElementById('rows').innerHTML = visible.map(c => `<tr><td><b>${c.claimNo}</b></td><td>${c.serial}</td><td>${c.model}</td><td>${c.city}</td><td>${c.date}</td><td><span class="status ${c.status}">${c.status}</span></td><td>${transitions[c.status].map(next=>`<button data-claim="${c.claimNo}" data-next="${next}">${({Inspection:'Inspect',Approved:'Approve',Rejected:'Reject'})[next]}</button>`).join('') || '<span class="muted">Completed</span>'}</td></tr>`).join('') || '<tr><td colspan="7">No matching claims.</td></tr>';
+  document.getElementById('count').textContent = `Showing ${visible.length} of ${claims.length} claims`;
+}
+search.addEventListener('input',render);
+filter.addEventListener('change',render);
+document.getElementById('rows').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-claim]');
+  if(button) updateClaim(button.dataset.claim,button.dataset.next);
+});
+document.getElementById('reset').addEventListener('click',()=>{
+  claims=sampleClaims.map(c=>({...c})); search.value=''; filter.value='All statuses'; message.textContent='Demo reset.'; render();
+});
+render();
+</script></body></html>

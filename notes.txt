@@ -1,0 +1,14 @@
+BATTERY WARRANTY CLAIMS DASHBOARD - PROJECT NOTES
+
+Current scope: Single offline HTML page with 15 fictional claims, summary counts,
+search, status filtering and validated forward status transitions. Changes are
+in memory and reset on reload. No real backend or authentication is implemented.
+
+With more time:
+- Implement the proposed FastAPI and PostgreSQL backend for persistent storage.
+- Add staff authentication, role permissions and an immutable status audit trail.
+- Add pagination, inspection evidence uploads and warranty eligibility checks.
+- Add automated tests, accessibility checks and operational reporting.
+
+AI tools used: OpenAI ChatGPT assisted with requirements interpretation,
+HTML/CSS/JavaScript code generation, backend proposal and documentation.
